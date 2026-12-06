@@ -1,0 +1,168 @@
+# AtivoDesk — Gerenciamento de Manutenção de Computadores
+
+Aplicação web para inventariar computadores e acompanhar o ciclo de manutenção, desenvolvida como base para o Projeto Integrador II de Engenharia de Software.
+
+## Funcionalidades
+
+- Cadastro, listagem, pesquisa e edição de computadores.
+- Identificação por patrimônio (único, sem distinção entre maiúsculas/minúsculas), marca, modelo, número de série e localização.
+- Registro e atualização de manutenções associadas a um computador.
+- Defeito, datas de abertura e conclusão, solução aplicada e status `PENDENTE`, `EM_MANUTENCAO` ou `CONCLUIDA`.
+- Histórico de manutenção acessível pelo inventário.
+- Pesquisa automática de imagens licenciadas por marca/modelo, com seleção, atribuição da licença e imagem padrão.
+- Imagens ilustrativas no inventário, detalhes e manutenções; a imagem representa o modelo, não o equipamento físico.
+- Dashboard com totais de ativos e manutenções por status.
+- Exportação CSV dos computadores exibidos e das manutenções do filtro selecionado.
+- Validação no cliente e no servidor; erros da API retornam JSON com status HTTP apropriado.
+- H2 em arquivo local para manter os dados entre inicializações.
+
+## Tecnologias
+
+- Java 21, Spring Boot 3.5.7, Spring Web, Spring Data JPA e Bean Validation.
+- Maven e H2 2.x.
+- Angular 22, TypeScript 6, HTML e SCSS.
+
+## Pré-requisitos
+
+- JDK 21 ou superior (o Maven compila para Java 21).
+- Maven 3.8+.
+- Node.js 26+ e npm 11+.
+
+Confira as versões com `java -version`, `mvn -version`, `node --version` e `npm --version`.
+
+## Instalação e execução local
+
+Instale as dependências do frontend uma vez e inicie os dois serviços na raiz:
+
+```bash
+npm --prefix frontend ci
+./start.sh
+./status.sh
+```
+
+Abra `http://localhost:4200`; a API responde em `http://localhost:8080/api`. O script compila o JAR, inicia os serviços apenas em interfaces locais e grava logs e PIDs em `.runtime/`. Para consultar os logs, use `tail -f .runtime/logs/backend.log` ou `tail -f .runtime/logs/frontend.log`. `./stop.sh` encerra somente processos cujos PIDs e comandos correspondem a esta cópia do projeto; não encerra processos de outras aplicações nem o Ollama. Se uma porta estiver ocupada por processo não gerenciado, o script informa o conflito e não o encerra.
+
+O primeiro início cria `backend/data/manutencao-db.mv.db`; reinicializações preservam os dados. Para inspecionar o H2, use `http://localhost:8080/h2-console` enquanto o backend estiver rodando:
+
+- JDBC URL: `jdbc:h2:file:./data/manutencao-db`
+- Usuário: `sa`
+- Senha: em branco (padrão local)
+
+Não há autenticação nesta versão. Mantenha os serviços limitados a uso local/de demonstração até implementar controle de acesso antes de publicar.
+
+## Busca automática de imagens
+
+Ao informar marca e modelo, o Angular consulta `GET /api/imagens/pesquisa`; somente o Spring Boot acessa as fontes externas, sem chaves no navegador:
+
+- [Openverse API](https://api.openverse.org/v1/images/), índice gratuito de mídia com metadados de licença. Na consulta observada em 06/12/2026, os cabeçalhos indicaram limites anônimos de 100 requisições/minuto e 1.000/dia; os limites podem mudar.
+- [Wikimedia Commons API](https://commons.wikimedia.org/w/api.php), catálogo comunitário. O backend usa a API de metadados de arquivos e aceita apenas licenças abertas verificáveis.
+
+São feitas consultas com marca/modelo, modelo isolado, variações de espaçamento e aliases específicos documentados. Os resultados só são aceitos se título e marca/modelo corresponderem com rigor; resultados semelhantes de outros modelos são descartados. São permitidas licenças `CC BY`, `CC BY-SA`, `CC0` e `PDM`. Fonte, título, autoria, atribuição e licença são persistidos no H2. Uma fonte oficial do fabricante só recebe prioridade quando o resultado também declara licença permitida; as imagens comunitárias não são apresentadas como oficiais.
+
+O botão **Buscar novamente** força uma nova consulta (`atualizar=true`), ignorando o cache. Resultados positivos ficam em cache por 24 horas, buscas sem resultado por 10 minutos e falhas por 1 minuto; o cache em memória comporta até 256 combinações por instância. A prévia usa miniaturas dos provedores quando disponíveis. Ausência de candidato, indisponibilidade externa ou imagem remota quebrada não impede salvar: o computador pode usar a imagem padrão local. Todas as imagens são identificadas como ilustrativas e não representam o item físico.
+
+### Cobertura observada
+
+Consultas reais pelo formulário Angular, em 06/12/2026:
+
+| Marca e modelo | Resultado elegível |
+|---|---|
+| Samsung Chromebook XE310XBA | Nenhum; imagem padrão |
+| Positivo Master N1011 | Nenhum; imagem padrão |
+| Dell OptiPlex 7010 | `Dell Optiplex 7010 DT (Front)`, Wikimedia Commons, CC BY-SA 4.0. O título identifica a variante DT; não representa necessariamente outro formato do OptiPlex 7010. |
+| Lenovo ThinkPad T480 | Nenhum; imagem padrão |
+| Acer Aspire 5 | Nenhum; imagem padrão |
+| HP EliteBook 840 G8 | `HP EliteBook 840 G8`, Wikimedia Commons, CC BY-SA 4.0 |
+| Samsung Galaxy Book 2 | Nenhum; imagem padrão |
+| ASUS VivoBook X1500 | Nenhum; imagem padrão |
+
+“Nenhum” significa que as fontes não retornaram candidato licenciado com correspondência suficiente nessas consultas; não significa que não existam imagens na internet. A página oficial da [Samsung para XE310XBA-K01US](https://www.samsung.com/us/support/model/XE310XBA-K01US/) identifica o Chromebook 4 e exibe uma imagem, mas não foi localizada uma licença pública que autorize seu uso, então ela não é reutilizada.
+
+O [Open Icecat](https://icecat.biz/en/registration) foi avaliado, mas não integrado: acesso e conteúdo dependem de registro, cobertura de fabricantes participantes e confirmação dos termos/licença por produto. Não há credenciais configuradas. O Ollama também foi testado como normalizador; não melhorou os termos exatos e não é dependência da busca.
+
+O resultado, os limites observados e as restrições de cobertura estão registrados no [laudo de qualidade](docs/laudo-qualidade.md). Antes de redistribuir qualquer imagem, confira a página de origem e cumpra a licença e a atribuição.
+
+## Compilação e testes
+
+```bash
+cd backend
+mvn test
+mvn package
+```
+
+```bash
+cd frontend
+npm ci
+npm run build
+```
+
+Os testes de integração usam H2 em memória para não tocar nos dados locais; verificam CRUD/pesquisa de computadores, CORS, patrimônio duplicado, manutenção, transições de status, validações, indicadores, cache da busca de imagens e gravação com imagem padrão. O build Angular valida templates e tipos. Os testes manuais ponta a ponta e seus registros identificados estão no [laudo de qualidade](docs/laudo-qualidade.md); consulte também o [plano de testes](docs/plano-de-testes.md).
+
+## Estrutura
+
+```text
+backend/
+  src/main/java/br/com/projetointegrador/manutencao/
+    config/ controller/ dto/ exception/ model/ repository/ service/
+  src/main/resources/application.properties
+  src/test/
+frontend/
+  src/app/{pages,services}/
+  src/environments/
+docs/
+  arquitetura.md
+  endpoints.md
+  diagrama-de-classes.md
+  diagrama-entidade-relacionamento.md
+  laudo-qualidade.md
+  plano-de-testes.md
+```
+
+## Configuração
+
+O backend aceita variáveis de ambiente para facilitar a execução em outros ambientes:
+
+| Variável | Padrão | Uso |
+|---|---|---|
+| `PORT` | `8080` | Porta HTTP da API |
+| `DATABASE_URL` | `jdbc:h2:file:./data/manutencao-db;DB_CLOSE_ON_EXIT=FALSE;AUTO_RECONNECT=TRUE` | URL JDBC |
+| `DATABASE_USERNAME` | `sa` | Usuário do banco |
+| `DATABASE_PASSWORD` | vazio | Senha do banco |
+| `CORS_ALLOWED_ORIGIN_PATTERNS` | `http://localhost:[*],http://127.0.0.1:[*]` | Padrões de origem permitidos, separados por vírgula |
+| `H2_CONSOLE_ENABLED` | `true` | Habilita console H2 (desabilite em implantação pública) |
+
+O endereço local da API no build de desenvolvimento fica em `frontend/src/environments/environment.ts`. Para gerar um build de produção, substitua a URL de exemplo em `environment.production.ts` pela URL real da API e rode `npm run build`.
+
+## Git e GitHub
+
+O diretório foi inicializado como repositório Git local e já contém regras de exclusão para dependências, artefatos compilados, banco local e arquivos de ambiente. Para versionar e publicar, revise os arquivos e use seu próprio repositório:
+
+```bash
+git status
+git add .
+git commit -m "feat: sistema de manutencao de computadores"
+git remote add origin https://github.com/SEU_USUARIO/SEU_REPOSITORIO.git
+git push -u origin main
+```
+
+O projeto não foi publicado nem recebeu credenciais. Nunca versione senhas, tokens ou o banco de dados local.
+
+## Preparação para hospedagem
+
+1. Gere o artefato com `mvn package` e publique o JAR em um serviço Java com JDK 21. Configure `PORT`, `DATABASE_URL`, credenciais e `CORS_ALLOWED_ORIGIN_PATTERNS` como variáveis protegidas do provedor, sem versionar senhas. Os padrões locais são somente para desenvolvimento; em produção restrinja a origem ao domínio HTTPS do frontend.
+2. Para demonstração em uma única instância, o H2 em arquivo pode ser configurado para um volume persistente. Para produção, migre para PostgreSQL ou outro banco gerenciado; não use um arquivo H2 em armazenamento efêmero ou compartilhado por várias réplicas.
+3. Crie o build Angular com `npm run build` e publique `frontend/dist/manutencao-computadores-web/browser` em hospedagem estática com HTTPS e fallback de rotas para `index.html`.
+4. Configure o endereço HTTPS da API no ambiente de produção, CORS para a origem exata do site e uma estratégia de backup/migração de dados.
+5. Antes de disponibilizar publicamente, implemente autenticação/autorização, HTTPS, logs/monitoramento, política de retenção e gestão de segredos. A aplicação atual não possui login.
+
+## Documentação complementar
+
+- [Arquitetura e decisões](docs/arquitetura.md)
+- [Endpoints REST e exemplos](docs/endpoints.md)
+- [Diagrama de classes UML](docs/diagrama-de-classes.md)
+- [Diagrama entidade-relacionamento](docs/diagrama-entidade-relacionamento.md)
+- [Plano de testes](docs/plano-de-testes.md)
+
+## Licença e uso acadêmico
+
+Projeto acadêmico. Defina uma licença apropriada antes de redistribuir ou hospedar publicamente.

@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="320" height="220" viewBox="0 0 320 220" role="img" aria-labelledby="title description">
+  <title id="title">Ilustração genérica de computador</title>
+  <desc id="description">Imagem padrão ilustrativa de um computador portátil</desc>
+  <rect width="320" height="220" rx="18" fill="#f0f3ff"/>
+  <rect x="83" y="40" width="154" height="108" rx="8" fill="#fff" stroke="#7186e8" stroke-width="8"/>
+  <rect x="96" y="53" width="128" height="82" rx="3" fill="#e8edff"/>
+  <path d="M56 163h208l-17 16H73z" fill="#7186e8"/>
+  <path d="M127 163h66l-5 6h-56z" fill="#fff"/>
+</svg>
