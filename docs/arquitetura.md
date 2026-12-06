@@ -2,7 +2,7 @@
 
 ## Visão geral
 
-O projeto é composto por duas aplicações independentes que se comunicam por HTTP/JSON:
+No desenvolvimento local, o projeto é composto por duas aplicações que se comunicam por HTTP/JSON:
 
 ```text
 Navegador (Angular SPA :4200)
@@ -12,6 +12,8 @@ API REST (Spring Boot :8080) ─────► H2 em arquivo (backend/data)
         ├── HTTPS para pesquisa de imagens ──► Openverse API
         └── HTTPS para pesquisa de imagens ──► Wikimedia Commons API
 ```
+
+Na implantação Docker, o Angular é compilado para arquivos estáticos e incorporado ao JAR Spring Boot. Um único serviço atende a SPA e `/api/**`; o frontend usa a URL relativa `/api`. O perfil `prod` conecta a PostgreSQL por variáveis de ambiente, enquanto o perfil padrão continua usando H2 local.
 
 ## Back-end
 
@@ -27,7 +29,7 @@ O backend adota camadas com responsabilidades explícitas:
 
 As entidades são `Computador` e `Manutencao`. Patrimônio é normalizado para maiúsculas antes de persistir, e a consulta de unicidade não diferencia maiúsculas/minúsculas. Uma manutenção pertence a um computador e guarda defeito, datas, solução e status. Uma manutenção concluída exige data de conclusão e solução; sua data não pode anteceder a abertura.
 
-O H2 é configurado em arquivo e Hibernate atualiza o esquema (`ddl-auto=update`) durante o desenvolvimento. `open-in-view` é desativado; as respostas são montadas dentro das transações de serviço.
+O H2 é configurado em arquivo e Hibernate atualiza o esquema (`ddl-auto=update`) durante o desenvolvimento. `open-in-view` é desativado; as respostas são montadas dentro das transações de serviço. Em produção, `application-prod.properties` seleciona PostgreSQL, desativa o console H2, usa pool Hikari de até três conexões e restringe threads HTTP. Hibernate ainda atualiza o esquema; adote migrações versionadas antes de evoluções que exijam controle de dados.
 
 ### Imagens dos computadores
 
@@ -53,4 +55,4 @@ O frontend usa Angular standalone components, roteamento cliente, `HttpClient` e
 
 ## Considerações de segurança e evolução
 
-Esta versão é voltada a estudo e execução local, sem autenticação, autorização, paginação ou trilha de auditoria. O CORS local aceita portas loopback dinâmicas; em implantação pública, substitua esses padrões por origens HTTPS explícitas, implemente autenticação/autorização, use HTTPS e migre o banco para um serviço gerenciado com migrações versionadas (por exemplo, Flyway). O nome e a descrição do sistema não implicam garantia de disponibilidade/segurança em produção.
+Esta versão é voltada a estudo e execução local, sem autenticação, autorização, paginação ou trilha de auditoria. O CORS local aceita portas loopback dinâmicas; na implantação de origem única, o navegador usa a mesma origem e CORS não é necessário. Se separar frontend e backend, restrinja `CORS_ALLOWED_ORIGIN_PATTERNS` a origens HTTPS explícitas. Implemente autenticação/autorização e migrações versionadas (por exemplo, Flyway) antes de usar dados reais. O nome e a descrição do sistema não implicam garantia de disponibilidade/segurança em produção.

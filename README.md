@@ -118,9 +118,9 @@ docs/
   plano-de-testes.md
 ```
 
-## Configuração
+## Configuração local
 
-O backend aceita variáveis de ambiente para facilitar a execução em outros ambientes:
+O perfil padrão mantém o H2 em arquivo para desenvolvimento. O backend aceita:
 
 | Variável | Padrão | Uso |
 |---|---|---|
@@ -131,7 +131,7 @@ O backend aceita variáveis de ambiente para facilitar a execução em outros am
 | `CORS_ALLOWED_ORIGIN_PATTERNS` | `http://localhost:[*],http://127.0.0.1:[*]` | Padrões de origem permitidos, separados por vírgula |
 | `H2_CONSOLE_ENABLED` | `true` | Habilita console H2 (desabilite em implantação pública) |
 
-O endereço local da API no build de desenvolvimento fica em `frontend/src/environments/environment.ts`. Para gerar um build de produção, substitua a URL de exemplo em `environment.production.ts` pela URL real da API e rode `npm run build`.
+O endereço local da API fica em `frontend/src/environments/environment.ts`. O build de produção usa `/api`, para que o Angular e a API compartilhem a mesma origem.
 
 ## Git e GitHub
 
@@ -147,13 +147,53 @@ git push -u origin main
 
 O projeto não foi publicado nem recebeu credenciais. Nunca versione senhas, tokens ou o banco de dados local.
 
-## Preparação para hospedagem
+## Hospedagem no Render com Docker
 
-1. Gere o artefato com `mvn package` e publique o JAR em um serviço Java com JDK 21. Configure `PORT`, `DATABASE_URL`, credenciais e `CORS_ALLOWED_ORIGIN_PATTERNS` como variáveis protegidas do provedor, sem versionar senhas. Os padrões locais são somente para desenvolvimento; em produção restrinja a origem ao domínio HTTPS do frontend.
-2. Para demonstração em uma única instância, o H2 em arquivo pode ser configurado para um volume persistente. Para produção, migre para PostgreSQL ou outro banco gerenciado; não use um arquivo H2 em armazenamento efêmero ou compartilhado por várias réplicas.
-3. Crie o build Angular com `npm run build` e publique `frontend/dist/manutencao-computadores-web/browser` em hospedagem estática com HTTPS e fallback de rotas para `index.html`.
-4. Configure o endereço HTTPS da API no ambiente de produção, CORS para a origem exata do site e uma estratégia de backup/migração de dados.
-5. Antes de disponibilizar publicamente, implemente autenticação/autorização, HTTPS, logs/monitoramento, política de retenção e gestão de segredos. A aplicação atual não possui login.
+O [Dockerfile](./Dockerfile) tem três etapas: compila o Angular, compila o Spring Boot com Java 21 e copia o JAR final para uma imagem JRE menor. O build Angular fica dentro de `classpath:/static`; o Spring serve a SPA, a API `/api/**` e encaminha `/computadores` e `/manutencoes` para `index.html`, permitindo atualizar essas páginas. O perfil Docker padrão é `prod`; a execução local existente continua usando H2.
+
+### Criar o serviço
+
+1. No Render, crie um **Web Service** conectado ao repositório, selecione **Docker** como runtime, use a raiz do repositório como diretório e o `Dockerfile` da raiz. Selecione o plano **Free** (512 MB). Neon não compartilha a rede privada do Render; escolha uma região próxima e considere a latência da conexão externa.
+2. Configure o health check como `/api/dashboard`. O Render fornece `PORT` automaticamente; não fixe outra porta. O backend escuta em `0.0.0.0`.
+3. Crie primeiro um PostgreSQL persistente, configure as variáveis abaixo no painel do serviço (valores secretos nos campos protegidos), e então faça o primeiro deploy.
+
+### Variáveis de ambiente
+
+| Variável | Obrigatória | Valor / observação |
+|---|---:|---|
+| `SPRING_PROFILES_ACTIVE` | Não | A imagem Docker já usa `prod`; definir explicitamente no painel é recomendado |
+| `SPRING_DATASOURCE_URL` | Sim | URL JDBC, exemplo `jdbc:postgresql://HOST:5432/DB?sslmode=require`; mantenha senha fora da URL |
+| `SPRING_DATASOURCE_USERNAME` | Sim | Usuário fornecido pelo PostgreSQL |
+| `SPRING_DATASOURCE_PASSWORD` | Sim | Senha fornecida pelo PostgreSQL; configure como segredo |
+| `CORS_ALLOWED_ORIGIN_PATTERNS` | Não | Vazio por padrão; defina origens HTTPS exatas, separadas por vírgula, somente se o frontend for servido em outro domínio |
+| `PORT` | Não configurar | Fornecida pelo Render; localmente o padrão é `8080` |
+
+Para o Neon, copie host, banco, usuário e senha do painel. Use o host (incluindo `-pooler` se escolher a conexão pooled) e configure `SPRING_DATASOURCE_URL` como `jdbc:postgresql://HOST/DB?sslmode=require`; informe o usuário e a senha nas variáveis separadas. Não copie `postgresql://` literalmente como JDBC e nunca coloque credenciais no repositório. Para outro provedor, siga o formato JDBC e os requisitos TLS daquele provedor.
+
+O perfil `prod` exige as três variáveis `SPRING_DATASOURCE_*`, desativa o console H2, limita o pool Hikari a 3 conexões e limita o Tomcat a 20 threads. O esquema é atualizado por Hibernate (`ddl-auto=update`); para dados importantes, planeje migrações versionadas e backup antes de evoluir o modelo.
+
+### PostgreSQL gratuito e limites
+
+**Alternativa recomendada para avaliação: Neon Free.** Na documentação consultada em 06/12/2026, oferece 1 GB por projeto, até 20 GB no total da conta e 100 CU-horas por projeto; o compute escala a zero após 5 minutos sem uso. A documentação não lista prazo de expiração do projeto Free, mas limites e termos podem mudar: mantenha exportações próprias e confirme as condições atuais antes de armazenar dados importantes. Consulte [planos do Neon](https://neon.com/docs/introduction/plans).
+
+**Render Postgres Free não é apropriado como banco permanente:** 1 GB, expiração 30 dias após criação, mais 14 dias de tolerância para upgrade; após esse prazo os dados são apagados. Também não oferece backups no plano gratuito. Veja os [limites oficiais do Render Free](https://render.com/docs/free#free-postgres).
+
+O serviço web gratuito do Render fornece 512 MB e 0,1 CPU, suspende após 15 minutos sem tráfego (o primeiro acesso pode levar cerca de um minuto), usa filesystem efêmero e não aceita disco persistente. Há 750 horas gratuitas por workspace/mês; limites de banda e minutos de build também se aplicam. Esses limites tornam o plano adequado a demonstrações acadêmicas, não a produção com exigência de disponibilidade. Veja [planos de compute](https://render.com/docs/compute-plans) e [limitações do plano Free](https://render.com/docs/free).
+
+### Memória, segurança e validação
+
+A JVM usa heap máximo de 224 MB, metaspace de 128 MB, memória direta de 32 MB, Serial GC e um processador ativo; Hikari e Tomcat também são limitados. Isso deixa margem para o sistema operacional e memória nativa, mas não garante ausência de OOM sob carga. Monitore o uso no Render e reduza carga ou escolha mais memória se necessário.
+
+Esta aplicação ainda não possui autenticação ou autorização. Não a exponha com registros reais da escola ou dados pessoais; use dados fictícios até implementar controle de acesso e uma política de backup/privacidade.
+
+Verificações locais:
+
+```bash
+cd backend && mvn test && mvn package
+cd ../frontend && npm ci && npm run build
+```
+
+O Dockerfile e a execução integrada devem também ser testados em um host com Docker (ou durante o primeiro deploy no Render). A cópia preparada para esta alteração não tem Docker/Podman instalados; portanto, build da imagem, conexão real a PostgreSQL e execução no Render ainda não foram validados neste ambiente.
 
 ## Documentação complementar
 

@@ -47,6 +47,14 @@ class ApiIntegrationTest {
     }
 
     @Test
+    void encaminhaRotasDoAngularParaOIndiceDaAplicacao() throws Exception {
+        mockMvc.perform(get("/computadores"))
+                .andExpect(forwardedUrl("/index.html"));
+        mockMvc.perform(get("/manutencoes"))
+                .andExpect(forwardedUrl("/index.html"));
+    }
+
+    @Test
     void cadastraComImagemPadraoSemDependerDaPesquisaExterna() throws Exception {
         MvcResult result = mockMvc.perform(post("/api/computadores").contentType(MediaType.APPLICATION_JSON)
                         .content("""

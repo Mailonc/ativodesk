@@ -24,7 +24,7 @@ public class ImageSearchConfig {
 
     @Bean(destroyMethod = "close")
     ExecutorService imageSearchExecutor() {
-        return Executors.newVirtualThreadPerTaskExecutor();
+        return Executors.newFixedThreadPool(4);
     }
 
     private RestClient imageSearchClient(String baseUrl) {
