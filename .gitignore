@@ -1,21 +1,64 @@
 # Java / Maven
+target/
 backend/target/
 backend/data/
 *.class
 
 # Angular / Node
+node_modules/
+dist/
 frontend/node_modules/
 frontend/dist/
 frontend/.angular/
+.cache/
+coverage/
+playwright-report/
+test-results/
 
 # Local service logs and PID files
 .runtime/
+*.log
+*.pid
 
 # IDEs and local environment
 .idea/
 .vscode/
 *.iml
 .DS_Store
+
+# Local databases and generated files
+*.db
+*.mv.db
+*.trace.db
+*.lock.db
+*.sqlite*
+*.h2.db
+*.tmp
+*.temp
+*.swp
+*.bak
+*.orig
+*.rej
+*~
+
+# Local secrets and private keys
 .env
 .env.*
 !.env.example
+*.env
+*.secret
+*.token
+*.credentials
+*.pem
+*.key
+*.p12
+*.pfx
+*.jks
+*.keystore
+.npmrc
+.pypirc
+.netrc
+.aws/
+.ssh/
+secrets/
+credentials/
