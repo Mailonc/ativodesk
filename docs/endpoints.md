@@ -70,13 +70,18 @@ Exemplo em andamento:
   "computadorId": 1,
   "defeito": "Equipamento não inicia",
   "dataAbertura": "2026-12-06",
+  "previsaoSaida": "2026-12-12",
   "dataConclusao": null,
   "solucao": null,
   "status": "EM_MANUTENCAO"
 }
 ```
 
-Status aceitos: `PENDENTE`, `EM_MANUTENCAO`, `CONCLUIDA`. Para concluir, envie `dataConclusao` e `solucao`; a data de conclusão deve ser igual ou posterior à abertura. Manutenções não concluídas não devem ter data de conclusão.
+Status aceitos: `PENDENTE`, `EM_MANUTENCAO`, `CONCLUIDA`. `previsaoSaida` é opcional e deve ser igual ou posterior à `dataAbertura`; não informá-la mantém compatibilidade com clientes existentes. Para concluir, envie `dataConclusao` e `solucao`; a data de conclusão deve ser igual ou posterior à abertura. Manutenções não concluídas não devem ter data de conclusão. A API retorna `previsaoSaida` (ou `null`).
+
+## Relatórios
+
+A área **Relatórios** usa `GET /api/computadores` e `GET /api/manutencoes`, portanto exibe os registros persistidos no banco configurado para a API. Filtros de período usam a data de cadastro do computador ou a data de abertura da manutenção; patrimônio, marca e modelo são aplicados em ambos os relatórios, e o status é aplicado às manutenções. Uma manutenção não concluída cuja previsão de saída já passou é apresentada como `ATRASADA`; sem previsão, não é classificada como atrasada. A interface exporta o relatório ativo em CSV e XLSX; PDF e impressão usam o diálogo de impressão do navegador.
 
 ## Dashboard
 

@@ -7,19 +7,21 @@ Aplicação web para inventariar computadores e acompanhar o ciclo de manutenç�
 - Cadastro, listagem, pesquisa e edição de computadores.
 - Identificação por patrimônio (único, sem distinção entre maiúsculas/minúsculas), marca, modelo, número de série e localização.
 - Registro e atualização de manutenções associadas a um computador.
-- Defeito, datas de abertura e conclusão, solução aplicada e status `PENDENTE`, `EM_MANUTENCAO` ou `CONCLUIDA`.
+- Defeito, datas de abertura, previsão de saída e conclusão, solução aplicada e status `PENDENTE`, `EM_MANUTENCAO` ou `CONCLUIDA`.
 - Histórico de manutenção acessível pelo inventário.
 - Pesquisa automática de imagens licenciadas por marca/modelo, com seleção, atribuição da licença e imagem padrão.
 - Imagens ilustrativas no inventário, detalhes e manutenções; a imagem representa o modelo, não o equipamento físico.
 - Dashboard com totais de ativos e manutenções por status.
-- Exportação CSV dos computadores exibidos e das manutenções do filtro selecionado.
+- Área **Relatórios** com indicadores, filtros por período/patrimônio/marca/modelo/status e relatórios de equipamentos e manutenções, incluindo atrasos.
+- Exportação CSV e XLSX dos resultados filtrados; impressão e geração de PDF pelo diálogo de impressão do navegador.
+- Exportação CSV dos computadores exibidos e das manutenções do filtro selecionado nas páginas atuais.
 - Validação no cliente e no servidor; erros da API retornam JSON com status HTTP apropriado.
 - H2 em arquivo local para manter os dados entre inicializações.
 
 ## Tecnologias
 
 - Java 21, Spring Boot 3.5.7, Spring Web, Spring Data JPA e Bean Validation.
-- Maven e H2 2.x.
+- Maven, H2 2.x e driver PostgreSQL.
 - Angular 22, TypeScript 6, HTML e SCSS.
 
 ## Pré-requisitos
@@ -132,20 +134,11 @@ O perfil padrão mantém o H2 em arquivo para desenvolvimento. O backend aceita:
 | `H2_CONSOLE_ENABLED` | `true` | Habilita console H2 (desabilite em implantação pública) |
 
 O endereço local da API fica em `frontend/src/environments/environment.ts`. O build de produção usa `/api`, para que o Angular e a API compartilhem a mesma origem.
+O perfil local mantém H2 como padrão; para usar PostgreSQL localmente, informe uma URL JDBC em `DATABASE_URL` e as credenciais em `DATABASE_USERNAME`/`DATABASE_PASSWORD`. No Docker/Render, use as variáveis `SPRING_DATASOURCE_*` descritas na seção de hospedagem. A previsão de saída foi adicionada como coluna anulável, sem exigir preenchimento nos registros existentes.
 
 ## Git e GitHub
 
-O diretório foi inicializado como repositório Git local e já contém regras de exclusão para dependências, artefatos compilados, banco local e arquivos de ambiente. Para versionar e publicar, revise os arquivos e use seu próprio repositório:
-
-```bash
-git status
-git add .
-git commit -m "feat: sistema de manutencao de computadores"
-git remote add origin https://github.com/SEU_USUARIO/SEU_REPOSITORIO.git
-git push -u origin main
-```
-
-O projeto não foi publicado nem recebeu credenciais. Nunca versione senhas, tokens ou o banco de dados local.
+O repositório remoto é [Mailonc/ativodesk](https://github.com/Mailonc/ativodesk), na branch `main`. As regras do `.gitignore` e `.dockerignore` excluem bancos locais, dependências, artefatos e segredos; nunca versione senhas, tokens ou arquivos de banco.
 
 ## Hospedagem no Render com Docker
 

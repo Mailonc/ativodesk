@@ -20,6 +20,9 @@ public class Manutencao {
     @Column(name = "data_abertura", nullable = false)
     private LocalDate dataAbertura;
 
+    @Column(name = "previsao_saida")
+    private LocalDate previsaoSaida;
+
     @Column(name = "data_conclusao")
     private LocalDate dataConclusao;
 
@@ -43,12 +46,15 @@ public class Manutencao {
     public String getDefeito() { return defeito; }
     public void setDefeito(String defeito) { this.defeito = defeito; }
     public LocalDate getDataAbertura() { return dataAbertura; }
+    public LocalDate getPrevisaoSaida() { return previsaoSaida; }
     public LocalDate getDataConclusao() { return dataConclusao; }
     public String getSolucao() { return solucao; }
     public StatusManutencao getStatus() { return status; }
-    public void atualizar(String defeito, LocalDate dataAbertura, LocalDate dataConclusao, String solucao, StatusManutencao status) {
+    public void atualizar(String defeito, LocalDate dataAbertura, LocalDate previsaoSaida,
+                          LocalDate dataConclusao, String solucao, StatusManutencao status) {
         this.defeito = defeito;
         this.dataAbertura = dataAbertura;
+        this.previsaoSaida = previsaoSaida;
         this.dataConclusao = dataConclusao;
         this.solucao = solucao;
         this.status = status;

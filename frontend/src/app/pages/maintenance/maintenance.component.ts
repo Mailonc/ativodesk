@@ -27,11 +27,11 @@ import { Computer, Maintenance, MaintenanceInput, MaintenanceStatus } from '../.
       </div>
       @if (loading) { <div class="loading">Carregando manutenções…</div> }
       @else if (visible.length) {
-        <div class="table-wrap"><table><thead><tr><th>EQUIPAMENTO</th><th>DEFEITO / SOLUÇÃO</th><th>ABERTURA</th><th>CONCLUSÃO</th><th>STATUS</th><th>AÇÕES</th></tr></thead><tbody>
+        <div class="table-wrap"><table><thead><tr><th>EQUIPAMENTO</th><th>DEFEITO / SOLUÇÃO</th><th>ABERTURA</th><th>PREVISÃO DE SAÍDA</th><th>CONCLUSÃO</th><th>STATUS</th><th>AÇÕES</th></tr></thead><tbody>
           @for (item of visible; track item.id) {
             <tr><td><div class="maintenance-equipment"><img class="maintenance-device-image" loading="lazy" decoding="async" [src]="item.imagem?.thumbnailUrl || item.imagem?.url || fallbackImageUrl" [alt]="'Imagem ilustrativa de ' + item.equipamento" (error)="onImageLoadError($event, item.imagem?.url ?? null)"><span><strong class="asset-id">{{ item.patrimonio }}</strong><small class="cell-sub">{{ item.equipamento }} · imagem ilustrativa</small>@if (item.imagem) { <a class="image-source-link" [href]="item.imagem.sourceUrl" target="_blank" rel="noopener noreferrer" [title]="item.imagem.attribution">{{ item.imagem.license }} · fonte</a> }</span></div></td>
               <td><strong>{{ item.defeito }}</strong>@if (item.solucao) { <small class="cell-sub">Solução: {{ item.solucao }}</small> }</td>
-              <td>{{ item.dataAbertura | date:'dd/MM/yyyy' }}</td><td>{{ item.dataConclusao ? (item.dataConclusao | date:'dd/MM/yyyy') : '—' }}</td>
+              <td>{{ item.dataAbertura | date:'dd/MM/yyyy':'UTC' }}</td><td>{{ item.previsaoSaida ? (item.previsaoSaida | date:'dd/MM/yyyy':'UTC') : '—' }}</td><td>{{ item.dataConclusao ? (item.dataConclusao | date:'dd/MM/yyyy':'UTC') : '—' }}</td>
               <td><select class="status-select" [value]="item.status" [class]="statusClass(item.status)" (change)="changeStatus(item, $event)" aria-label="Alterar status">
                 <option value="PENDENTE">Pendente</option><option value="EM_MANUTENCAO">Em manutenção</option><option value="CONCLUIDA">Concluída</option>
               </select></td><td><button class="row-action-button" (click)="openForm(item)" aria-label="Editar manutenção" title="Editar detalhes">✎</button></td>
@@ -50,6 +50,7 @@ import { Computer, Maintenance, MaintenanceInput, MaintenanceStatus } from '../.
               <label class="form-wide">Computador <select name="computadorId" [(ngModel)]="form.computadorId" required [disabled]="!!editing"><option [ngValue]="null" disabled>Selecione um computador</option>@for (computer of computers; track computer.id) { <option [ngValue]="computer.id">{{ computer.patrimonio }} · {{ computer.marca }} {{ computer.modelo }}</option> }</select></label>
               <label class="form-wide">Descrição do defeito <textarea name="defeito" [(ngModel)]="form.defeito" required maxlength="1000" rows="3" placeholder="Descreva o problema relatado ou identificado"></textarea></label>
               <label>Data de abertura <input name="dataAbertura" type="date" [(ngModel)]="form.dataAbertura" required></label>
+              <label>Previsão de saída <input name="previsaoSaida" type="date" [(ngModel)]="form.previsaoSaida" [min]="form.dataAbertura"></label>
               <label>Status <select name="status" [(ngModel)]="form.status" required><option value="PENDENTE">Pendente</option><option value="EM_MANUTENCAO">Em manutenção</option><option value="CONCLUIDA">Concluída</option></select></label>
               @if (form.status === 'CONCLUIDA') {
                 <label>Data de conclusão <input name="dataConclusao" type="date" [(ngModel)]="form.dataConclusao" required></label>
@@ -120,6 +121,7 @@ export class MaintenanceComponent implements OnInit {
       computadorId: item.computadorId,
       defeito: item.defeito,
       dataAbertura: item.dataAbertura,
+      previsaoSaida: item.previsaoSaida,
       dataConclusao: item.dataConclusao,
       solucao: item.solucao,
       status: initialStatus ?? item.status
@@ -143,6 +145,7 @@ export class MaintenanceComponent implements OnInit {
       ...this.form,
       computadorId: Number(this.form.computadorId),
       dataConclusao: this.form.status === 'CONCLUIDA' ? this.form.dataConclusao : null,
+      previsaoSaida: this.form.previsaoSaida,
       solucao: this.form.status === 'CONCLUIDA' ? this.form.solucao : null
     };
     const operation = this.editing
@@ -177,7 +180,7 @@ export class MaintenanceComponent implements OnInit {
     }
     const request: MaintenanceInput = {
       computadorId: item.computadorId, defeito: item.defeito, dataAbertura: item.dataAbertura,
-      dataConclusao, solucao, status
+      previsaoSaida: item.previsaoSaida, dataConclusao, solucao, status
     };
     this.api.updateMaintenance(item.id, request).subscribe({
       next: () => {
@@ -214,7 +217,7 @@ export class MaintenanceComponent implements OnInit {
   private emptyForm(): MaintenanceInput {
     return {
       computadorId: 0, defeito: '', dataAbertura: new Date().toISOString().slice(0, 10),
-      dataConclusao: null, solucao: null, status: 'PENDENTE'
+      previsaoSaida: null, dataConclusao: null, solucao: null, status: 'PENDENTE'
     };
   }
 }

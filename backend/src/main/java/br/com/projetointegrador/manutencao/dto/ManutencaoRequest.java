@@ -10,6 +10,7 @@ public record ManutencaoRequest(
         @NotNull Long computadorId,
         @NotBlank @Size(max = 1000) String defeito,
         @NotNull LocalDate dataAbertura,
+        LocalDate previsaoSaida,
         LocalDate dataConclusao,
         @Size(max = 1500) String solucao,
         @NotNull StatusManutencao status

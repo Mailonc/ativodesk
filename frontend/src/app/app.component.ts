@@ -23,6 +23,9 @@ import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
           <a routerLink="/manutencoes" routerLinkActive="active">
             <span class="nav-icon">⚙</span> Manutenções
           </a>
+          <a routerLink="/relatorios" routerLinkActive="active">
+            <span class="nav-icon">▤</span> Relatórios
+          </a>
         </nav>
         <div class="sidebar-bottom">
           <div class="help-card"><span class="help-symbol">?</span><strong>Precisa de ajuda?</strong><small>Consulte o guia do sistema no README.</small></div>

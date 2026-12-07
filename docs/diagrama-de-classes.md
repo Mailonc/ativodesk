@@ -18,6 +18,7 @@ classDiagram
       +Long id
       +String defeito
       +LocalDate dataAbertura
+      +LocalDate previsaoSaida
       +LocalDate dataConclusao
       +String solucao
       +StatusManutencao status

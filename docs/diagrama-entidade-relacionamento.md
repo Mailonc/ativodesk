@@ -19,6 +19,7 @@ erDiagram
         bigint computador_id FK
         varchar defeito "obrigatório"
         date data_abertura "obrigatório"
+        date previsao_saida "opcional"
         date data_conclusao "opcional"
         varchar solucao "opcional"
         varchar status "PENDENTE | EM_MANUTENCAO | CONCLUIDA"

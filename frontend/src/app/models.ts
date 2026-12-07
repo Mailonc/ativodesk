@@ -50,6 +50,7 @@ export interface Maintenance {
   equipamento: string;
   defeito: string;
   dataAbertura: string;
+  previsaoSaida: string | null;
   dataConclusao: string | null;
   solucao: string | null;
   status: MaintenanceStatus;
@@ -60,6 +61,7 @@ export interface MaintenanceInput {
   computadorId: number;
   defeito: string;
   dataAbertura: string;
+  previsaoSaida: string | null;
   dataConclusao: string | null;
   solucao: string | null;
   status: MaintenanceStatus;

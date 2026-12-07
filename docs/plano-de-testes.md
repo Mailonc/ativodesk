@@ -12,6 +12,7 @@ Os testes de integração em `backend/src/test/java/br/com/projetointegrador/man
 6. Dashboard contabiliza status após operações de manutenção.
 7. Pesquisar imagem com licenças abertas, ordenar fonte oficial quando identificada, armazenar referência selecionada e permitir cadastro sem imagem.
 8. Repetir marca/modelo com diferenças de caixa/espaços reutiliza cache; falha do provedor retorna estado indisponível sem impedir cadastro.
+9. Criar manutenção com previsão de saída retorna e persiste a data; previsão anterior à abertura retorna `409`, e clientes que omitem o campo continuam compatíveis.
 
 Executar com `cd backend && mvn test`. A compilação estrita do Angular valida TypeScript e templates com `cd frontend && npm run build`.
 
@@ -31,7 +32,7 @@ Executar com `cd backend && mvn test`. A compilação estrita do Angular valida 
 | CT-10 | Consultar histórico do computador | Atendimentos são listados do mais recente para o mais antigo. |
 | CT-11 | Acessar endpoint com ID inexistente | API retorna `404` com mensagem de recurso não encontrado. |
 | CT-12 | Redimensionar a interface para tela móvel | Navegação, formulários e tabelas permanecem utilizáveis. |
-| CT-13 | Exportar computadores e manutenções | Cada botão baixa CSV UTF-8 do resultado/filtro exibido. |
+| CT-13 | Exportar computadores e manutenções pelas páginas existentes | Cada botão baixa CSV UTF-8 do resultado/filtro exibido. |
 | CT-14 | Reiniciar serviços e consultar ativo/manutenção existentes | Dados permanecem no H2 em arquivo. |
 | CT-15 | Preencher marca e modelo no cadastro | Busca automática mostra imagem ilustrativa, origem e licença; usuário confirma ou escolhe outro resultado. |
 | CT-16 | Deixar imagem sem seleção ou interromper provedor de busca | SVG padrão aparece e o cadastro continua sem referência de imagem. |
@@ -41,6 +42,12 @@ Executar com `cd backend && mvn test`. A compilação estrita do Angular valida 
 | CT-20 | Buscar os oito modelos documentados no laudo | Só candidatos com licença permitida e título correspondente aparecem; resultados vazios usam a imagem padrão sem bloquear cadastro. |
 | CT-21 | Escolher um candidato, confirmar e salvar; depois reiniciar serviços | Origem, título, URL, autoria e licença permanecem no H2 e aparecem no inventário, detalhes e manutenção. |
 | CT-22 | Usar **Buscar novamente** depois de uma busca | O frontend envia `atualizar=true`, mostra carregamento e atualiza prévia/resultados após sucesso ou falha. |
+| CT-23 | Abrir **Relatórios** com computadores/manutenções persistidos | Indicadores e tabelas correspondem às respostas atuais de `GET /api/computadores` e `GET /api/manutencoes`; erro de API é informado sem dados de exemplo. |
+| CT-24 | Filtrar relatórios por datas, patrimônio, marca e modelo | Equipamentos são filtrados por data de cadastro e manutenções por data de abertura, mantendo correspondência pelos dados relacionados do computador. |
+| CT-25 | Filtrar manutenções por pendente, em andamento, concluída e atrasada | Cada status apresenta os registros correspondentes; atraso considera previsão anterior à data local atual e status não concluído. |
+| CT-26 | Exportar cada relatório em CSV e Excel após filtrar | Arquivos refletem a aba e os filtros selecionados, com datas/status e texto acentuado preservados. |
+| CT-27 | Acionar **Salvar PDF** e **Imprimir** | O diálogo de impressão apresenta somente o relatório, em layout legível; salvar como PDF produz o documento filtrado. |
+| CT-28 | Usar relatórios em viewport móvel | Filtros e ações quebram em linhas; tabelas podem ser percorridas horizontalmente sem quebrar a navegação. |
 
 ## Ambientes e dados
 

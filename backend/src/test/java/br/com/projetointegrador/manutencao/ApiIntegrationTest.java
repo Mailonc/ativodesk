@@ -168,4 +168,36 @@ class ApiIntegrationTest {
                 .andExpect(jsonPath("$.totalManutencoes").value(1))
                 .andExpect(jsonPath("$.concluidas").value(1));
     }
+
+    @Test
+    void persistePrevisaoDeSaidaERejeitaDataAnteriorAEntrada() throws Exception {
+        MvcResult computerResult = mockMvc.perform(post("/api/computadores").contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"patrimonio":"TI-PREVISAO","marca":"Dell","modelo":"Latitude","numeroSerie":"SN-PREVISAO","localizacao":"Sala QA"}
+                                """))
+                .andExpect(status().isCreated())
+                .andReturn();
+        long computerId = objectMapper.readTree(computerResult.getResponse().getContentAsString()).get("id").asLong();
+
+        mockMvc.perform(post("/api/manutencoes").contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"computadorId":%d,"defeito":"Tela sem imagem","dataAbertura":"2026-12-10",
+                                 "previsaoSaida":"2026-12-09","dataConclusao":null,"solucao":null,"status":"PENDENTE"}
+                                """.formatted(computerId)))
+                .andExpect(status().isConflict());
+
+        MvcResult result = mockMvc.perform(post("/api/manutencoes").contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"computadorId":%d,"defeito":"Tela sem imagem","dataAbertura":"2026-12-10",
+                                 "previsaoSaida":"2026-12-15","dataConclusao":null,"solucao":null,"status":"PENDENTE"}
+                                """.formatted(computerId)))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.previsaoSaida").value("2026-12-15"))
+                .andReturn();
+
+        long maintenanceId = objectMapper.readTree(result.getResponse().getContentAsString()).get("id").asLong();
+        mockMvc.perform(get("/api/manutencoes/{id}", maintenanceId))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.previsaoSaida").value("2026-12-15"));
+    }
 }

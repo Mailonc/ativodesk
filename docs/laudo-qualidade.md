@@ -127,3 +127,18 @@ Os logs locais de execução estão em `.runtime/logs/backend.log` e `.runtime/l
 - Confirmar os cenários de indisponibilidade/latência da API em diferentes navegadores.
 - Antes de deploy, definir a URL real da API em `frontend/src/environments/environment.production.ts`; o valor atual é apenas `https://api.example.com/api`.
 - O sistema não possui autenticação/autorização. Manter apenas local/demonstração até implementar esses controles; nenhum teste de publicação em produção foi realizado.
+
+## Adendo — Relatórios e previsão de saída (07/12/2026)
+
+### Implementação validada
+
+- `mvn -f backend/pom.xml test`: **11 testes, 0 falhas, 0 erros**. Inclui persistência/retorno de `previsaoSaida`, rejeição de previsão anterior à entrada e compatibilidade de requisições sem o novo campo; os testes usam H2 em memória.
+- `npm --prefix frontend run build`: **concluído**, sem erros nem avisos de orçamento; bundle inicial observado de 406,71 kB (105,10 kB estimados para transferência).
+- `npm --prefix frontend audit --omit=dev`: **0 vulnerabilidades**.
+- A aplicação foi iniciada para verificação visual com banco H2 em memória, sem alterar o arquivo H2 local. Via REST foram criados dois ativos QA e quatro manutenções, todos identificados com `QA-REPORT`; os `GET /api/computadores` e `GET /api/manutencoes` retornaram esses registros e a página apresentou 2 equipamentos, 4 manutenções, 3 abertas e 1 atrasada.
+- No navegador, o relatório de manutenções exibiu entrada, previsão, saída real e os quatro estados: pendente, em andamento, concluída e atrasada. A previsão passada de uma manutenção não concluída foi classificada como atrasada; a previsão passada da manutenção concluída não foi classificada como atraso.
+- Os filtros de período (`03/12/2026`), marca Dell, modelo Latitude 5440 e status em andamento reduziram o resultado a uma linha correspondente. O filtro **Atrasada** também reduziu a tabela a um registro, com patrimônio e datas corretos.
+- O CSV foi capturado no navegador com MIME `text/csv;charset=utf-8`, cabeçalhos, acentos e somente a linha filtrada. O Excel produziu MIME XLSX e arquivo ZIP íntegro com as cinco partes mínimas de workbook/planilha; a planilha continha o patrimônio e o status atrasado selecionados.
+- No modo de impressão, cabeçalho e tabela permaneceram visíveis, enquanto filtros e ações foram ocultados. Em viewport de 375 px, a largura total não excedeu a viewport; a tabela mantém rolagem horizontal própria.
+
+O driver PostgreSQL está incluído e é selecionado pela URL JDBC; o esquema usa coluna anulável e atualização aditiva para preservar linhas antigas. Não havia serviço PostgreSQL, Docker ou configuração Render neste ambiente; esses destinos não foram publicados nem testados contra infraestrutura real. Para Render/Docker, configure a URL JDBC, credenciais e `PORT` como variáveis de ambiente conforme [README](../README.md). O deploy de produção continua exigindo configurar a URL real da API e CORS.

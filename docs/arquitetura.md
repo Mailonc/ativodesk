@@ -8,7 +8,7 @@ No desenvolvimento local, o projeto é composto por duas aplicações que se com
 Navegador (Angular SPA :4200)
         │ HTTP / JSON, prefixo /api
         ▼
-API REST (Spring Boot :8080) ─────► H2 em arquivo (backend/data)
+API REST (Spring Boot :8080) ─────► H2 em arquivo ou PostgreSQL
         ├── HTTPS para pesquisa de imagens ──► Openverse API
         └── HTTPS para pesquisa de imagens ──► Wikimedia Commons API
 ```
@@ -27,9 +27,9 @@ O backend adota camadas com responsabilidades explícitas:
 - **exception**: tratamento centralizado e respostas de erro consistentes.
 - **config**: CORS configurável por padrões de origem, incluindo as portas loopback dinâmicas usadas por navegadores integrados de desenvolvimento.
 
-As entidades são `Computador` e `Manutencao`. Patrimônio é normalizado para maiúsculas antes de persistir, e a consulta de unicidade não diferencia maiúsculas/minúsculas. Uma manutenção pertence a um computador e guarda defeito, datas, solução e status. Uma manutenção concluída exige data de conclusão e solução; sua data não pode anteceder a abertura.
+As entidades são `Computador` e `Manutencao`. Patrimônio é normalizado para maiúsculas antes de persistir, e a consulta de unicidade não diferencia maiúsculas/minúsculas. Uma manutenção pertence a um computador e guarda defeito, data de abertura, previsão de saída opcional, data de conclusão, solução e status. Previsão e conclusão não podem anteceder a abertura. Uma manutenção concluída exige data de conclusão e solução.
 
-O H2 é configurado em arquivo e Hibernate atualiza o esquema (`ddl-auto=update`) durante o desenvolvimento. `open-in-view` é desativado; as respostas são montadas dentro das transações de serviço. Em produção, `application-prod.properties` seleciona PostgreSQL, desativa o console H2, usa pool Hikari de até três conexões e restringe threads HTTP. Hibernate ainda atualiza o esquema; adote migrações versionadas antes de evoluções que exijam controle de dados.
+O H2 é configurado em arquivo por padrão; no perfil local, PostgreSQL pode ser selecionado com `DATABASE_URL`, `DATABASE_USERNAME` e `DATABASE_PASSWORD`, com o driver inferido da URL. O perfil `prod` usa `SPRING_DATASOURCE_*`, driver PostgreSQL, desativa o console H2, limita Hikari a três conexões e restringe threads HTTP. Hibernate atualiza o esquema (`ddl-auto=update`), incluindo a nova coluna anulável `previsao_saida` sem exigir alteração dos registros existentes. Use migrações versionadas antes de evoluções que exijam controle de dados. `open-in-view` é desativado; as respostas são montadas dentro das transações de serviço.
 
 ### Imagens dos computadores
 
@@ -43,7 +43,7 @@ O Ollama foi testado como possível normalizador da consulta, mas não trouxe me
 
 ## Front-end
 
-O frontend usa Angular standalone components, roteamento cliente, `HttpClient` e TypeScript estrito. A aplicação é zoneless (padrão do Angular 22); componentes com subscriptions imperativas notificam o detector com `ChangeDetectorRef.markForCheck()`. `ApiService` centraliza chamadas HTTP. As páginas cobrem painel, computadores (com pesquisa, cadastro, edição, histórico, seleção de imagem e exportação CSV) e manutenções (imagem do equipamento, cadastro, filtros, atualização de status e exportação CSV). Estilos globais responsivos estão em `frontend/src/styles.scss`.
+O frontend usa Angular standalone components, roteamento cliente, `HttpClient` e TypeScript estrito. A aplicação é zoneless (padrão do Angular 22); componentes com subscriptions imperativas notificam o detector com `ChangeDetectorRef.markForCheck()`. `ApiService` centraliza chamadas HTTP. As páginas cobrem painel, computadores (com pesquisa, cadastro, edição, histórico, seleção de imagem e exportação CSV), manutenções (imagem do equipamento, cadastro, previsão de saída, atualização de status e exportação CSV) e relatórios (indicadores, filtros e listas de equipamentos/manutenções carregadas da API, exportação CSV/XLSX e impressão/PDF). O status atrasado é derivado no frontend quando a previsão passou e a manutenção ainda não foi concluída. Estilos globais responsivos estão em `frontend/src/styles.scss`.
 
 ## Fluxo de uma operação
 

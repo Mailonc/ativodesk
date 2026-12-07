@@ -39,8 +39,8 @@ public class ManutencaoService {
         validar(request);
         Manutencao manutencao = new Manutencao(computadorService.obter(request.computadorId()),
                 request.defeito().trim(), request.dataAbertura());
-        manutencao.atualizar(request.defeito().trim(), request.dataAbertura(), request.dataConclusao(),
-                limpar(request.solucao()), request.status());
+        manutencao.atualizar(request.defeito().trim(), request.dataAbertura(), request.previsaoSaida(),
+                request.dataConclusao(), limpar(request.solucao()), request.status());
         return ManutencaoResponse.from(repository.save(manutencao));
     }
 
@@ -50,8 +50,8 @@ public class ManutencaoService {
         if (!manutencao.getComputador().getId().equals(request.computadorId())) {
             throw new RegraDeNegocioException("Não é permitido transferir uma manutenção para outro computador.");
         }
-        manutencao.atualizar(request.defeito().trim(), request.dataAbertura(), request.dataConclusao(),
-                limpar(request.solucao()), request.status());
+        manutencao.atualizar(request.defeito().trim(), request.dataAbertura(), request.previsaoSaida(),
+                request.dataConclusao(), limpar(request.solucao()), request.status());
         return ManutencaoResponse.from(repository.save(manutencao));
     }
 
@@ -60,6 +60,9 @@ public class ManutencaoService {
     }
 
     private void validar(ManutencaoRequest request) {
+        if (request.previsaoSaida() != null && request.previsaoSaida().isBefore(request.dataAbertura())) {
+            throw new RegraDeNegocioException("A previsão de saída não pode ser anterior à data de abertura.");
+        }
         if (request.dataConclusao() != null && request.dataConclusao().isBefore(request.dataAbertura())) {
             throw new RegraDeNegocioException("A data de conclusão não pode ser anterior à data de abertura.");
         }
